@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paging और Segmentation Simulator</title>
+  <style>
+    body {
+      font-family: Arial;
+      background-color: #f0f8ff;
+      padding: 20px;
+    }
+    h2, h3 {
+      color: #2d3436;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 320px;
+      font-size: 16px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 15px;
+    }
+    table, th, td {
+      border: 1px solid #333;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+    .output {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #e0ffe0;
+      border: 1px solid green;
+    }
+    .log-entry {
+      background: #fff;
+      margin: 5px 0;
+      padding: 10px;
+      border-left: 4px solid green;
+    }
+    .error {
+      border-left-color: red;
+      background-color: #ffe0e0;
+    }
+    hr {
+      margin: 40px 0;
+      border: 1px dashed #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGING SIMULATOR -->
+  <h2>📘 Paging Simulation</h2>
+  <label>🔢 Logical Memory Size (KB):</label><br>
+  <input type="number" id="logicalMemory"><br>
+  <label>📏 Page Size (KB):</label><br>
+  <input type="number" id="pageSize"><br>
+  <label>📦 खाली Frame Numbers (comma separated):</label><br>
+  <input type="text" id="frameList"><br>
+  <button onclick="createPageTable()">🛠 Page Table बनाएं</button>
+
+  <div id="pageTableArea"></div>
+
+  <h3>📥 Page Access:</h3>
+  <label>Page Number Access करें:</label><br>
+  <input type="number" id="accessPage"><br>
+  <button onclick="accessPage()">🔍 Access करें</button>
+
+  <div id="accessOutput" class="output">
+    <h4>📜 Access Log:</h4>
+    <div id="logContainer"></div>
+  </div>
+
+  <hr>
+
+  <!-- SEGMENTATION SIMULATOR -->
+  <h2>📗 Segmentation Simulation</h2>
+  <label>📦 Segment Count:</label><br>
+  <input type="number" id="segmentCount"><br>
+  <button onclick="createSegmentInputs()">➕ Segment Input Boxes बनाएं</button><br>
+
+  <div id="segmentInputs"></div>
+  <button onclick="createSegmentTable()">📋 Segment Table बनाएं</button>
+
+  <div id="segmentTableArea"></div>
+
+  <h3>📥 Segment Access:</h3>
+  <label>Segment Number:</label><br>
+  <input type="number" id="segmentNumber"><br>
+  <label>Offset:</label><br>
+  <input type="number" id="segmentOffset"><br>
+  <button onclick="accessSegment()">🔍 Access करें</button>
+
+  <div id="segmentOutput" class="output">
+    <h4>📜 Access Log:</h4>
+    <div id="segmentLogContainer"></div>
+  </div>
+
+  <script>
+    // Paging Logic
+    let pageTable = [];
+
+    function createPageTable() {
+      const logicalMemory = parseInt(document.getElementById('logicalMemory').value);
+      const pageSize = parseInt(document.getElementById('pageSize').value);
+      const frameInput = document.getElementById('frameList').value.trim();
+
+      if (!logicalMemory || !pageSize || !frameInput) {
+        alert("⚠ कृपया सभी Paging इनपुट भरें!");
+        return;
+      }
+
+      const totalPages = logicalMemory / pageSize;
+      const frames = frameInput.split(',').map(f => parseInt(f.trim()));
+
+      if (frames.length < totalPages) {
+        alert(`⚠ ${totalPages} pages के लिए कम से कम ${totalPages} frame numbers दें!`);
+        return;
+      }
+
+      pageTable = [];
+      for (let i = 0; i < totalPages; i++) {
+        pageTable.push({ pageNumber: i, frameNumber: frames[i] });
+      }
+
+      displayPageTable();
+      document.getElementById('logContainer').innerHTML = "";
+    }
+
+    function displayPageTable() {
+      let html = "<h3>📋 Page Table:</h3><table><tr><th>Page Number</th><th>Frame Number</th></tr>";
+      for (const entry of pageTable) {
+        html += `<tr><td>${entry.pageNumber}</td><td>${entry.frameNumber}</td></tr>`;
+      }
+      html += "</table>";
+      document.getElementById('pageTableArea').innerHTML = html;
+    }
+
+    function accessPage() {
+      const accessPageNum = parseInt(document.getElementById('accessPage').value);
+      const logContainer = document.getElementById('logContainer');
+      const entry = pageTable.find(p => p.pageNumber === accessPageNum);
+
+      const logDiv = document.createElement("div");
+      logDiv.className = "log-entry";
+
+      if (!entry) {
+        logDiv.classList.add("error");
+        logDiv.innerText = `❌ Page ${accessPageNum} Invalid है या Page Table नहीं बनी है।`;
+      } else {
+        logDiv.innerText = `✅ Page ${accessPageNum} को Frame ${entry.frameNumber} में map किया गया है।`;
+      }
+
+      logContainer.appendChild(logDiv);
+    }
+
+    // Segmentation Logic
+    let segmentTable = [];
+
+    function createSegmentInputs() {
+      const count = parseInt(document.getElementById("segmentCount").value);
+      const container = document.getElementById("segmentInputs");
+      container.innerHTML = "";
+
+      for (let i = 0; i < count; i++) {
+        container.innerHTML += `
+          <label>Segment ${i} - Base Address:</label><br>
+          <input type="number" id="base${i}"><br>
+          <label>Segment ${i} - Limit:</label><br>
+          <input type="number" id="limit${i}"><br><br>
+        `;
+      }
+    }
+
+    function createSegmentTable() {
+      const count = parseInt(document.getElementById("segmentCount").value);
+      segmentTable = [];
+
+      for (let i = 0; i < count; i++) {
+        const base = parseInt(document.getElementById(`base${i}`).value);
+        const limit = parseInt(document.getElementById(`limit${i}`).value);
+
+        if (isNaN(base) || isNaN(limit)) {
+          alert(`⚠ Segment ${i} के लिए base और limit सही से भरें`);
+          return;
+        }
+
+        segmentTable.push({ segment: i, base, limit });
+      }
+
+      displaySegmentTable();
+      document.getElementById('segmentLogContainer').innerHTML = "";
+    }
+
+    function displaySegmentTable() {
+      let html = "<h3>📋 Segment Table:</h3><table><tr><th>Segment</th><th>Base</th><th>Limit</th></tr>";
+      for (const s of segmentTable) {
+        html += `<tr><td>${s.segment}</td><td>${s.base}</td><td>${s.limit}</td></tr>`;
+      }
+      html += "</table>";
+      document.getElementById("segmentTableArea").innerHTML = html;
+    }
+
+    function accessSegment() {
+      const segmentNum = parseInt(document.getElementById("segmentNumber").value);
+      const offset = parseInt(document.getElementById("segmentOffset").value);
+      const logContainer = document.getElementById("segmentLogContainer");
+
+      const segment = segmentTable.find(s => s.segment === segmentNum);
+      const logDiv = document.createElement("div");
+      logDiv.className = "log-entry";
+
+      if (!segment) {
+        logDiv.classList.add("error");
+        logDiv.innerText = `❌ Segment ${segmentNum} नहीं मिला।`;
+      } else if (offset >= segment.limit) {
+        logDiv.classList.add("error");
+        logDiv.innerText = `❌ Offset ${offset} invalid है। Limit से बाहर है।`;
+      } else {
+        const physicalAddress = segment.base + offset;
+        logDiv.innerText = `✅ Segment ${segmentNum} + Offset ${offset} = Physical Address: ${physicalAddress}`;
+      }
+
+      logContainer.appendChild(logDiv);
+    }
+  </script>
+</body>
+</html>
